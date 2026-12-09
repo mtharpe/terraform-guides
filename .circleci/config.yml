@@ -17,7 +17,7 @@ jobs:
       - run:
           name: Validate JSON files
           command: |
-            python3 - <<'PY'
+            python3 -c '
             import json, pathlib, sys
             errors = 0
             for p in sorted(pathlib.Path(".").rglob("*.json")):
@@ -29,7 +29,7 @@ jobs:
                     print(f"INVALID JSON {p}: {exc}", file=sys.stderr)
                     errors += 1
             sys.exit(errors)
-            PY
+            '
       - run:
           name: Syntax-check Python helper scripts
           command: |
