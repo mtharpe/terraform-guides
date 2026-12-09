@@ -1,0 +1,53 @@
+version: 2.1
+description: Validate scripts, JSON fixtures, and Python helpers across Terraform guides
+
+executors:
+  python:
+    docker:
+      - image: cimg/python:3.12
+  shellcheck:
+    docker:
+      - image: koalaman/shellcheck-alpine:stable
+
+jobs:
+  json-and-python:
+    executor: python
+    steps:
+      - checkout
+      - run:
+          name: Validate JSON files
+          command: |
+            python3 - <<'PY'
+            import json, pathlib, sys
+            errors = 0
+            for p in sorted(pathlib.Path(".").rglob("*.json")):
+                if ".git" in p.parts:
+                    continue
+                try:
+                    json.loads(p.read_text(encoding="utf-8"))
+                except Exception as exc:
+                    print(f"INVALID JSON {p}: {exc}", file=sys.stderr)
+                    errors += 1
+            sys.exit(errors)
+            PY
+      - run:
+          name: Syntax-check Python helper scripts
+          command: |
+            find . -name '*.py' -not -path './.git/*' -print0 \
+              | xargs -0 -r python3 -m py_compile
+
+  shellcheck:
+    executor: shellcheck
+    steps:
+      - checkout
+      - run:
+          name: Lint shell scripts (errors only)
+          command: |
+            find . -name '*.sh' -not -path './.git/*' -print0 \
+              | xargs -0 -r -n1 shellcheck -S error
+
+workflows:
+  validate:
+    jobs:
+      - json-and-python
+      - shellcheck
