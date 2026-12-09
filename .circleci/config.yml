@@ -44,7 +44,7 @@ jobs:
           name: Lint shell scripts (errors only)
           command: |
             find . -name '*.sh' -not -path './.git/*' -print0 \
-              | xargs -0 -r -n1 shellcheck -S error
+              | xargs -0 -r -n1 shellcheck -S error -s bash
 
 workflows:
   validate:
